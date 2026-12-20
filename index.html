@@ -188,7 +188,7 @@ function render(){
  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
  ({orders:rOrders,stock:rStock,bouquets:rBq,acc:rAcc,sales:rSales})[tab]();
 }
-const sample=()=>S.sample?`<div class="note">This is sample data: made-up flowers and stock numbers, and any test orders or designs. Clear it when you're ready to use real numbers (each button asks you to tap twice).<div class="actions" style="margin-top:10px">${S.stockCleared?"":'<button class="btn ghost sm" id="clrstock">Remove sample stock</button>'}${S.ordCleared?"":'<button class="btn ghost sm" id="clrord">Clear test orders & designs</button>'}</div></div>`:"";
+const sample=()=>"";const _sampleOld=()=>S.sample?`<div class="note">This is sample data: made-up flowers and stock numbers, and any test orders or designs. Clear it when you're ready to use real numbers (each button asks you to tap twice).<div class="actions" style="margin-top:10px">${S.stockCleared?"":'<button class="btn ghost sm" id="clrstock">Remove sample stock</button>'}${S.ordCleared?"":'<button class="btn ghost sm" id="clrord">Clear test orders & designs</button>'}</div></div>`:"";
 function clearSample(kind){
  if(kind==="stock"){S.flowers=[];S.bouquets.forEach(b=>b.recipe=[]);S.acc.forEach(a=>a.variants.forEach(v=>v.stock=0));S.stockCleared=true;S.orders.forEach(o=>{o.applied=false;o.accApplied=false});S.designs.forEach(d=>d.applied=false)}
  else{S.orders.forEach(give);S.designs.forEach(dGive);S.orders=[];S.designs=[];S.ordCleared=true}
