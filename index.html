@@ -111,7 +111,7 @@ input[type=date]::-webkit-calendar-picker-indicator{background:var(--lilac);bord
 .vl{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.vl .lw{color:var(--navy);text-decoration:underline}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) 40px 72px 40px 40px;gap:6px;margin-bottom:8px;align-items:center}.vrow button{height:40px;border:1px solid var(--navy);border-radius:50%;background:none;cursor:pointer;font-size:18px}.vrow input[type=number]{text-align:center;padding:8px 4px}
 </style></head><body>
-<header><div class="top"><img src="logo.png" alt="3rd of Aug Floral"><span class="caps">Studio desk</span><button id="menu" class="menu" aria-label="Backup and account">⋯</button></div>
+<header><div class="top"><img src="logo.png" alt="3rd of Aug Floral"><span class="caps">Studio desk</span><span id="sync" class="caps" style="font-size:10px;letter-spacing:.1em;color:var(--lilac);margin-left:auto"></span><button id="menu" class="menu" aria-label="Backup and account">⋯</button></div>
 <nav role="tablist"><button role="tab" data-t="orders">Orders</button><button role="tab" data-t="stock">Stock</button><button role="tab" data-t="bouquets">Bouquets</button><button role="tab" data-t="acc">Accessories</button><button role="tab" data-t="sales">Sales</button></nav></header>
 <main id="main"></main>
 <div id="ov" class="ov" hidden></div>
@@ -547,7 +547,9 @@ function editOrder(o){
 const CFG=window.SB_CFG||null;
 const SK="studio-desk-session",ROW="main";
 let sess=null;try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
-let remoteAt=null,dirty=false,pushT=null,syncMsg=CFG?"Not signed in":"Saved on this device only";
+let remoteAt=null,dirty=false,pushT=null,_sm=CFG?"Not signed in":"Saved on this device only";
+const sc=()=>{const e=document.getElementById("sync");if(e){e.textContent=CFG?(syncMsg.startsWith("Not saved")?"⚠ Not saved online":syncMsg.startsWith("Saving")?"Saving…":sess?"✓ Saved online":"Signed out"):"";e.style.color=syncMsg.startsWith("Not saved")?"#ffb4b4":"var(--lilac)"}};
+Object.defineProperty(window,"syncMsg",{get:()=>_sm,set:v=>{_sm=v;sc()}});
 const hdr=(tok)=>({apikey:CFG.key,Authorization:"Bearer "+(tok||CFG.key),"Content-Type":"application/json"});
 async function authCall(body,grant){
  const r=await fetch(CFG.url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:hdr(),body:JSON.stringify(body)});
@@ -572,9 +574,10 @@ function queuePush(){
  if(!CFG||!sess)return;dirty=true;syncMsg="Saving…";clearTimeout(pushT);
  pushT=setTimeout(async()=>{try{await push()}catch(e){syncMsg="Not saved online yet: "+e.message;pushT=setTimeout(queuePush,8000)}},1500)}
 const _save=save;save=()=>{_save();queuePush()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty&&CFG&&sess){clearTimeout(pushT);push().catch(()=>{})}});
 async function poll(){
  if(!CFG||!sess||dirty||!$("#ov").hidden)return;
- try{const r=await pull();if(r&&r.updated_at!==remoteAt&&!dirty){S=r.data;remoteAt=r.updated_at;_save();render();syncMsg="Updated from online"}}catch(e){}}
+ try{const r=await pull();if(r&&Date.parse(r.updated_at)!==Date.parse(remoteAt)&&!dirty){S=r.data;remoteAt=r.updated_at;_save();render();syncMsg="Updated from online"}}catch(e){}}
 function loginScreen(msg){
  const d=document.createElement("div");d.id="login";d.className="ov";
  d.innerHTML='<div class="panel" style="max-width:380px"><h2 style="margin-top:0">Sign in</h2><p style="color:var(--soft)">Studio desk is private. Use the email and password you were given.</p><label>Email<input id="lem" type="email" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password"></label><p id="lerr" style="color:#a33;min-height:1.2em">'+(msg||"")+'</p><button class="btn" id="lgo" style="width:100%">Sign in</button></div>';
