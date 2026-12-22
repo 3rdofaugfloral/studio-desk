@@ -548,8 +548,8 @@ const CFG=window.SB_CFG||null;
 const SK="studio-desk-session",ROW="main";
 let sess=null;try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
 let remoteAt=null,dirty=false,pushT=null,_sm=CFG?"Not signed in":"Saved on this device only";
-const sc=()=>{const e=document.getElementById("sync");if(e){e.textContent=CFG?(syncMsg.startsWith("Not saved")?"⚠ Not saved online":syncMsg.startsWith("Saving")?"Saving…":sess?"✓ Saved online":"Signed out"):"";e.style.color=syncMsg.startsWith("Not saved")?"#ffb4b4":"var(--lilac)"}};
-Object.defineProperty(window,"syncMsg",{get:()=>_sm,set:v=>{_sm=v;sc()}});
+const syncChip=()=>{const e=document.getElementById("sync");if(e){e.textContent=CFG?(syncMsg.startsWith("Not saved")?"⚠ Not saved online":syncMsg.startsWith("Saving")?"Saving…":sess?"✓ Saved online":"Signed out"):"";e.style.color=syncMsg.startsWith("Not saved")?"#ffb4b4":"var(--lilac)"}};
+Object.defineProperty(window,"syncMsg",{get:()=>_sm,set:v=>{_sm=v;syncChip()}});
 const hdr=(tok)=>({apikey:CFG.key,Authorization:"Bearer "+(tok||CFG.key),"Content-Type":"application/json"});
 async function authCall(body,grant){
  const r=await fetch(CFG.url+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:hdr(),body:JSON.stringify(body)});
