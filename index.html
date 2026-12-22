@@ -4,19 +4,19 @@
 <title>3rd of Aug Studio Desk</title>
 <meta name="claude:search" content="A small private stock and orders tool for a flower studio. Track single-stem flower counts, bouquet recipes and customer orders; saving an order subtracts its stems from stock. Navy and cream catalogue look with serif headings, three tabs: Orders, Stock, Bouquets. Also called inventory tracker or order book.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Lexend+Exa:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Lexend+Exa:wght@400;500&family=Inter:wght@400;500;600&subset=vietnamese,latin,latin-ext&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f5f0e9;--ink:#112250;--soft:#3c5070;--rule:#e2e2e2;--lilac:#ceb5d4;--navy:#112250;--cream:#f5f0e9}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif}
-.serif{font-family:"Instrument Serif","Times New Roman",serif;font-weight:400;letter-spacing:-.03em;line-height:1.05}
-.caps{font-family:"Lexend Exa","Instrument Sans",sans-serif;text-transform:uppercase;letter-spacing:.3em;font-size:11px;font-weight:400}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Inter",system-ui,sans-serif}
+.serif{font-family:"Newsreader","Times New Roman",serif;font-weight:400;letter-spacing:-.03em;line-height:1.05}
+.caps{font-family:"Lexend Exa","Inter",sans-serif;text-transform:uppercase;letter-spacing:.3em;font-size:11px;font-weight:400}
 header{background:var(--navy);color:var(--cream);padding:12px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:0 auto}
 .top img{height:48px;width:auto;display:block}
 .menu{background:none;border:1px solid var(--lilac);color:var(--lilac);border-radius:999px;min-width:44px;height:44px;font-size:20px;cursor:pointer}
-.top .caps{color:var(--lilac);font-size:15px;letter-spacing:.2em}
+.top .caps{white-space:nowrap;color:var(--lilac);font-size:15px;letter-spacing:.2em}
 nav{display:flex;gap:4px;max-width:1100px;margin:10px auto 0}
 nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 nav button{flex:1 1 auto;background:none;border:0;color:var(--cream);padding:12px 9px;border-bottom:3px solid transparent;font-family:"Lexend Exa",sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:10px;cursor:pointer;white-space:nowrap}
@@ -38,7 +38,7 @@ label{display:block;font-size:13px;color:var(--soft);margin-bottom:4px}
 .ph{aspect-ratio:4/3;background:var(--rule);border-radius:2px;display:grid;place-items:center;overflow:hidden;color:var(--soft);font-size:12px}
 .ph img{width:100%;height:100%;object-fit:cover}
 .card h3{font-size:26px;margin:0}
-.big{font-family:"Instrument Serif",serif;font-size:44px;line-height:1}
+.big{font-family:"Newsreader",serif;font-size:44px;line-height:1}
 .badge{display:inline-block;background:var(--lilac);color:var(--navy);border-radius:999px;padding:2px 10px;font-size:12px}
 .stepper{display:flex;gap:6px;align-items:center}
 .stepper{margin-top:4px}.chip input{margin:0}.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--navy);vertical-align:-2px;margin-right:6px}
@@ -102,10 +102,10 @@ input[type=date]::-webkit-calendar-picker-indicator{background:var(--lilac);bord
 .srch{margin-bottom:12px}.srch input{max-width:420px}
 .rec{grid-template-columns:minmax(0,1fr) 72px 40px 40px}.rt{width:36px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:var(--rule)}.rt img{width:100%;height:100%;object-fit:cover}
 .bar{height:10px;background:var(--navy);border-radius:2px;min-width:2px}.rank{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
-.rank img{width:44px;height:55px;object-fit:cover;border-radius:2px;display:block}.rank .n{font-family:"Instrument Serif",serif;font-size:24px;color:var(--soft)}
+.rank img{width:44px;height:55px;object-fit:cover;border-radius:2px;display:block}.rank .n{font-family:"Newsreader",serif;font-size:24px;color:var(--soft)}
 .mrow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);cursor:pointer}.mrow.on{background:var(--lilac)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}.kpi{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:12px}.kpi .big{display:block}
-.szbox{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;min-height:44px;background:#fff;font-family:"Instrument Serif",serif;font-size:24px}
+.szbox{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;min-height:44px;background:#fff;font-family:"Newsreader",serif;font-size:24px}
 .seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .arow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;margin:4px 0}
 .vl{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.vl .lw{color:var(--navy);text-decoration:underline}
