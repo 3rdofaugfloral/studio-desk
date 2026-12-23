@@ -259,14 +259,14 @@ function editFlower(f){
   const im=$("#ci",box),zm=$("#zm",box),cv=$("#cv",box);let w,h,mn,z=1,ox=0,oy=0;
   const clamp=()=>{const s=mn*z;ox=Math.min(0,Math.max(V-w*s,ox));oy=Math.min(0,Math.max(V-h*s,oy))};
   const put=()=>{clamp();const s=mn*z;im.style.width=w*s+"px";im.style.height=h*s+"px";im.style.left=ox+"px";im.style.top=oy+"px"};
-  im.onload=()=>{w=im.naturalWidth;h=im.naturalHeight;mn=V/Math.min(w,h);ox=(V-w*mn)/2;oy=(V-h*mn)/2;put()};if(/^https?:/.test(src))im.crossOrigin="anonymous";im.src=src;
+  im.onload=()=>{w=im.naturalWidth;h=im.naturalHeight;mn=V/Math.min(w,h);ox=(V-w*mn)/2;oy=(V-h*mn)/2;put()};if(/^https?:/.test(src)){fetch(src,{mode:"cors",cache:"reload"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{im.src=URL.createObjectURL(b)}).catch(()=>toast("Could not load the photo to crop. Check your connection and try again."))}else im.src=src;
   zm.oninput=()=>{const cx=(V/2-ox)/(mn*z),cy=(V/2-oy)/(mn*z);z=+zm.value;ox=V/2-cx*mn*z;oy=V/2-cy*mn*z;put()};
   let dr=null;cv.onpointerdown=e=>{dr=[e.clientX,e.clientY,ox,oy];cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=e=>{if(!dr)return;ox=dr[2]+e.clientX-dr[0];oy=dr[3]+e.clientY-dr[1];put()};
   cv.onpointerup=cv.onpointercancel=()=>{dr=null};
   const done=()=>{box.hidden=true;box.innerHTML="";$("#pv",p).hidden=false};
   $("#cno",box).onclick=done;
-  $("#cok",box).onclick=()=>{const s=mn*z,c=document.createElement("canvas");c.width=c.height=480;c.getContext("2d").drawImage(im,-ox/s,-oy/s,V/s,V/s,0,0,480,480);ph=c.toDataURL("image/jpeg",.8);if(!og)og=src;pv();done()}
+  $("#cok",box).onclick=()=>{try{const s=mn*z,c=document.createElement("canvas");c.width=c.height=480;c.getContext("2d").drawImage(im,-ox/s,-oy/s,V/s,V/s,0,0,480,480);ph=c.toDataURL("image/jpeg",.8);if(!og)og=src;pv();done()}catch(e){toast("Could not crop this photo ("+(e&&e.name||"error")+"). Tell Claude.")}}
  };
  const amt=()=>{const v=Math.floor(+$("#amt",p).value);if(!(v>0)){toast("Type how many stems first");return 0}return v};
  $("#plus",p).onclick=()=>{const v=amt();if(v){cur+=v;$("#amt",p).value="";sh()}};
@@ -652,7 +652,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-c</p><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-d</p><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
