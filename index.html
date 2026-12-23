@@ -568,7 +568,7 @@ async function token(){
  if(Date.now()>sess.exp){try{await authCall({refresh_token:sess.refresh},"refresh_token")}catch(e){sess=null;localStorage.removeItem(SK);throw new Error("signed out")}}
  return sess.access}
 
-let base=null,ver=0;
+let base=null,ver=0;const DBG=[];const dbg=m=>{DBG.push(new Date().toLocaleTimeString()+" "+m);if(DBG.length>25)DBG.shift()};
 function adopt(old,nw){
  Object.keys(nw).forEach(k=>{const a=nw[k];
   if(Array.isArray(a)&&a.every(x=>x&&typeof x==="object"&&x.id!==undefined)&&Array.isArray(old[k])){
@@ -604,7 +604,7 @@ async function offload(){
  const jobs=[];
  const walk=o=>{if(!o||typeof o!=="object")return;for(const k of Object.keys(o)){const v=o[k];if(typeof v==="string"&&v.startsWith("data:image/"))jobs.push([o,k,v]);else walk(v)}};
  walk(S);
- for(const [o,k,v] of jobs){const u=await upPhoto(v);if(o[k]===v)o[k]=u}}
+ for(const [o,k,v] of jobs){const u=await upPhoto(v);if(o[k]===v)o[k]=u}return jobs.length}
 async function pull(meta){
  const t=await token();
  const r=await fetch(CFG.url+"/rest/v1/studio_state?id=eq."+ROW+"&select="+(meta?"updated_at":"data,updated_at"),{headers:hdr(t)});
@@ -613,22 +613,22 @@ async function pull(meta){
 async function push(){
  const t=await token();
   const m0=await pull(true);
- if(m0&&remoteAt&&Date.parse(m0.updated_at)!==Date.parse(remoteAt)){const r0=await pull();S=adopt(S,merge3(base?JSON.parse(base):{},S,r0.data));_save();render()}
- await offload();_save();
+ if(m0&&remoteAt&&Date.parse(m0.updated_at)!==Date.parse(remoteAt)){const r0=await pull();dbg("other device saved: merging");S=adopt(S,merge3(base?JSON.parse(base):{},S,r0.data));_save();render()}
+ const nJ=await offload();_save();if(nJ)dbg("uploaded "+nJ+" photo(s)");
  const at=new Date().toISOString(),v0=ver,snap=JSON.stringify(S);
  const r=await fetch(CFG.url+"/rest/v1/studio_state?on_conflict=id",{method:"POST",headers:{...hdr(t),Prefer:"resolution=merge-duplicates,return=minimal"},body:snap.length?JSON.stringify({id:ROW,data:JSON.parse(snap),updated_at:at}):""});
  if(!r.ok)throw new Error("Could not save online ("+r.status+")");
  const chk=await pull(true);
  if(!chk||Date.parse(chk.updated_at)!==Date.parse(at))throw new Error("The database accepted it but did not keep it (permission rules). Tell Claude.");
- remoteAt=at;base=snap;if(ver===v0)dirty=false;syncMsg="Saved online "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+ dbg("saved ("+Math.round(snap.length/1024)+" KB)");remoteAt=at;base=snap;if(ver===v0)dirty=false;syncMsg="Saved online "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
 function queuePush(){
- if(!CFG||!sess)return;dirty=true;ver++;syncMsg="Saving…";clearTimeout(pushT);
- pushT=setTimeout(async()=>{try{await push()}catch(e){syncMsg="Not saved online yet: "+e.message;pushT=setTimeout(queuePush,8000)}},1500)}
+ if(!CFG||!sess)return;dirty=true;ver++;dbg("edit queued");syncMsg="Saving…";clearTimeout(pushT);
+ pushT=setTimeout(async()=>{try{await push()}catch(e){dbg("ERROR "+e.message);syncMsg="Not saved online yet: "+e.message;pushT=setTimeout(queuePush,8000)}},1500)}
 const _save=save;save=()=>{_save();queuePush()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty&&CFG&&sess){clearTimeout(pushT);push().catch(()=>{})}});
 async function poll(){
  if(!CFG||!sess||dirty||!$("#ov").hidden)return;
- try{const m=await pull(true);if(m&&Date.parse(m.updated_at)!==Date.parse(remoteAt)&&!dirty){const r=await pull();if(dirty)return;S=adopt(S,r.data);remoteAt=r.updated_at;_save();base=JSON.stringify(S);render();syncMsg="Updated from online"}}catch(e){}}
+ try{const m=await pull(true);if(m&&Date.parse(m.updated_at)!==Date.parse(remoteAt)&&!dirty){const r=await pull();if(dirty)return;dbg("loaded newer data from online");S=adopt(S,r.data);remoteAt=r.updated_at;_save();base=JSON.stringify(S);render();syncMsg="Updated from online"}}catch(e){}}
 function loginScreen(msg){
  const d=document.createElement("div");d.id="login";d.className="ov";
  d.innerHTML='<div class="panel" style="max-width:380px"><h2 style="margin-top:0">Sign in</h2><p style="color:var(--soft)">Studio desk is private. Use the email and password you were given.</p><label>Email<input id="lem" type="email" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password"></label><p id="lerr" style="color:#a33;min-height:1.2em">'+(msg||"")+'</p><button class="btn" id="lgo" style="width:100%">Sign in</button></div>';
@@ -652,7 +652,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-d</p><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-e</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
