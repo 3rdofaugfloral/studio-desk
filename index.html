@@ -183,7 +183,7 @@ let pasteHook=null;
 function close(){const o=$("#ov");pasteHook=null;o.hidden=true;o.innerHTML=""}
 document.addEventListener("paste",e=>{if(!pasteHook)return;const fs=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();pasteHook(fs)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ov").hidden)close()});
-function open(html){const o=$("#ov");o.innerHTML='<div class="panel"><button class="x" aria-label="close">×</button>'+html+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o)close()};o.querySelector(".x").onclick=close;return o.firstChild}
+function open(html){const o=$("#ov");o.innerHTML='<div class="panel"><button class="x" aria-label="close">×</button>'+html+'</div>';o.hidden=false;o.onpointerdown=e=>{o._d=e.target};o.onclick=e=>{if(e.target===o&&o._d===o)close()};o.querySelector(".x").onclick=close;return o.firstChild}
 function render(){
  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
  ({orders:rOrders,stock:rStock,bouquets:rBq,acc:rAcc,sales:rSales})[tab]();
@@ -252,28 +252,28 @@ function editFlower(f){
  const pz=$("#pz",p);pz.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))e.preventDefault()};pz.oninput=()=>{pz.textContent=""};
  $("#rmph",p).onclick=()=>{ph="";og="";pv()};
  $("#cropb",p).onclick=()=>{
-  const src=og||ph;if(!src)return toast("Add a photo first");
+  const src=og||ph;if(!src)return toast("Add a photo first");dbg("crop opened from "+String(src).slice(0,28));
   const box=$("#cropbox",p),V=Math.min(260,p.clientWidth-60);box.hidden=false;
   box.innerHTML=`<div id="cv" style="width:${V}px;height:${V}px;overflow:hidden;position:relative;background:var(--rule);touch-action:none;cursor:grab;margin-top:8px;border:2px solid var(--navy)"><img id="ci" style="position:absolute;max-width:none;user-select:none;-webkit-user-drag:none" draggable="false"></div><div class="sub" style="margin:6px 0">Drag to move. Slide to zoom.</div><input id="zm" type="range" style="accent-color:#112250;width:${V}px" data-x="1" min="1" max="4" step="0.01" value="1"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="cok">Use crop</button><button class="btn ghost sm" id="cno">Cancel</button></div>`;
   $("#pv",p).hidden=true;
   const im=$("#ci",box),zm=$("#zm",box),cv=$("#cv",box);let w,h,mn,z=1,ox=0,oy=0;
   const clamp=()=>{const s=mn*z;ox=Math.min(0,Math.max(V-w*s,ox));oy=Math.min(0,Math.max(V-h*s,oy))};
   const put=()=>{clamp();const s=mn*z;im.style.width=w*s+"px";im.style.height=h*s+"px";im.style.left=ox+"px";im.style.top=oy+"px"};
-  im.onload=()=>{w=im.naturalWidth;h=im.naturalHeight;mn=V/Math.min(w,h);ox=(V-w*mn)/2;oy=(V-h*mn)/2;put()};if(/^https?:/.test(src)){fetch(src,{mode:"cors",cache:"reload"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{im.src=URL.createObjectURL(b)}).catch(()=>toast("Could not load the photo to crop. Check your connection and try again."))}else im.src=src;
+  im.onload=()=>{w=im.naturalWidth;h=im.naturalHeight;dbg("crop photo loaded "+w+"x"+h);mn=V/Math.min(w,h);ox=(V-w*mn)/2;oy=(V-h*mn)/2;put()};if(/^https?:/.test(src)){fetch(src,{mode:"cors",cache:"reload"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{im.src=URL.createObjectURL(b)}).catch(()=>toast("Could not load the photo to crop. Check your connection and try again."))}else im.src=src;
   zm.oninput=()=>{const cx=(V/2-ox)/(mn*z),cy=(V/2-oy)/(mn*z);z=+zm.value;ox=V/2-cx*mn*z;oy=V/2-cy*mn*z;put()};
   let dr=null;cv.onpointerdown=e=>{dr=[e.clientX,e.clientY,ox,oy];cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=e=>{if(!dr)return;ox=dr[2]+e.clientX-dr[0];oy=dr[3]+e.clientY-dr[1];put()};
   cv.onpointerup=cv.onpointercancel=()=>{dr=null};
   const done=()=>{box.hidden=true;box.innerHTML="";$("#pv",p).hidden=false};
   $("#cno",box).onclick=done;
-  $("#cok",box).onclick=()=>{try{const s=mn*z,c=document.createElement("canvas");c.width=c.height=480;c.getContext("2d").drawImage(im,-ox/s,-oy/s,V/s,V/s,0,0,480,480);ph=c.toDataURL("image/jpeg",.8);if(!og)og=src;pv();done()}catch(e){toast("Could not crop this photo ("+(e&&e.name||"error")+"). Tell Claude.")}}
+  $("#cok",box).onclick=()=>{try{const s=mn*z,c=document.createElement("canvas");c.width=c.height=480;c.getContext("2d").drawImage(im,-ox/s,-oy/s,V/s,V/s,0,0,480,480);ph=c.toDataURL("image/jpeg",.8);dbg("crop applied "+Math.round(ph.length/1024)+" KB");if(!og)og=src;pv();done()}catch(e){toast("Could not crop this photo ("+(e&&e.name||"error")+"). Tell Claude.")}}
  };
  const amt=()=>{const v=Math.floor(+$("#amt",p).value);if(!(v>0)){toast("Type how many stems first");return 0}return v};
  $("#plus",p).onclick=()=>{const v=amt();if(v){cur+=v;$("#amt",p).value="";sh()}};
  $("#minus",p).onclick=()=>{const v=amt();if(v){cur=Math.max(0,cur-v);$("#amt",p).value="";sh()}};
  $("#setx",p).onclick=()=>{const r=$("#amt",p).value;if(r===""||!(+r>=0)){toast("Type the number to set it to");return}cur=Math.floor(+r);$("#amt",p).value="";sh()};
  $("#no",p).onclick=close;
- $("#ok",p).onclick=()=>{const name=$("#n",p).value.trim();if(!name)return toast("Give the flower a name");const col=$("#col",p).value;if(!col)return toast("Choose a colour for this flower");if(!n){const lv=S.flowers.find(x=>x.id===f.id);if(lv)f=lv;else S.flowers.push(f)}f.name=name;f.colour=col;f.stems=cur;f.low=Math.max(0,+$("#l",p).value||0);f.photo=ph;f.orig=og;if(n)S.flowers.push(f);save();close();render()};
+ $("#ok",p).onclick=()=>{const name=$("#n",p).value.trim();if(!name)return toast("Give the flower a name");const col=$("#col",p).value;if(!col)return toast("Choose a colour for this flower");dbg("flower save: photo is "+(String(ph).startsWith("data:")?"NEW":"unchanged"));if(!n){const lv=S.flowers.find(x=>x.id===f.id);if(lv)f=lv;else S.flowers.push(f)}f.name=name;f.colour=col;f.stems=cur;f.low=Math.max(0,+$("#l",p).value||0);f.photo=ph;f.orig=og;if(n)S.flowers.push(f);save();close();render()};
  if(!n){const d=$("#del",p);let armed=0;d.onclick=()=>{const used=S.bouquets.some(b=>b.recipe.some(r=>r.fid===f.id));if(used)return toast("Used in a bouquet recipe. Remove it there first.");if(!armed){armed=1;d.textContent="Tap again to delete";d.style.background="var(--lilac)";setTimeout(()=>{armed=0;d.textContent="Delete";d.style.background=""},4000);return}S.flowers=S.flowers.filter(x=>x!==f);save();close();render()}}
 }
 /* SALES */
@@ -652,7 +652,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-e</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 23-Dec-f</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
