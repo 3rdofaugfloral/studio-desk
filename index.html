@@ -200,31 +200,38 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  clearSample(b.id==="clrstock"?"stock":"orders")});
 /* STOCK */
 const isOut=f=>f.stems<=0,isLow=f=>f.stems>0&&f.stems<=f.low;
-let sf={low:false,out:false},sc=[],fopen=false;
+let sf={low:false,out:false},sc=[],fopen=false,sq="";
+const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"d").toLowerCase();
+const nfc=s=>String(s||"").normalize("NFC").toLowerCase();
+const matchQ=f=>{const q=sq.trim();if(!q)return true;const hay=f.name+" "+(f.colour||"");
+ const accented=nfc(q)!==fold(nfc(q))&&fold(nfc(q))!==nfc(q);  // she typed accents: be exact about them
+ return fold(q).split(/\s+/).every(w=>fold(hay).includes(w))&&(!accented||nfc(q).split(/\s+/).every(w=>nfc(hay).includes(w)))};
 function rStock(){
  const low=S.flowers.filter(isLow),out=S.flowers.filter(isOut);
  const lvl=f=>(!sf.low&&!sf.out)||(sf.low&&isLow(f))||(sf.out&&isOut(f));
- const shown=S.flowers.filter(f=>lvl(f)&&(!sc.length||sc.includes(f.colour||"none")));
+ let shown,shownStems,byCol;const calc=()=>{shown=S.flowers.filter(f=>lvl(f)&&(!sc.length||sc.includes(f.colour||"none"))&&matchQ(f));shownStems=shown.reduce((a,f)=>a+f.stems,0);byCol={};shown.forEach(f=>{const k=f.colour||"none";byCol[k]=(byCol[k]||0)+f.stems})};calc();
  const tot={};S.flowers.forEach(f=>{const k=f.colour||"none";tot[k]=(tot[k]||0)+f.stems});
  const cols=Object.keys(tot).sort((a,b)=>a==="none"?1:b==="none"?-1:a.localeCompare(b));
- const shownStems=shown.reduce((a,f)=>a+f.stems,0),nf=(sf.low?1:0)+(sf.out?1:0)+sc.length;
- const byCol={};shown.forEach(f=>{const k=f.colour||"none";byCol[k]=(byCol[k]||0)+f.stems});
+ const nf=(sf.low?1:0)+(sf.out?1:0)+sc.length;
+ const body=()=>`<div class="grid">${shown.length?shown.map(f=>`<div class="card ${isLow(f)||isOut(f)?"low":""}" data-id="${f.id}"><div class="ph">${f.photo?`<img src="${f.photo}" alt="">`:"no photo"}</div><h3 class="serif">${esc(f.name)}</h3>
+ <div class="sub">${f.colour?`<i class="dot" style="background:${COLOURS[f.colour]}"></i>${f.colour}`:"No colour yet"}</div>
+ <div class="srow"><span class="big">${f.stems}</span>${isOut(f)?'<span class="badge">Out</span>':isLow(f)?'<span class="badge">Low</span>':""}<button class="btn sm" data-e="1">Edit</button></div></div>`).join(""):'<div class="sub" style="padding:30px 0">No flowers match.</div>'}</div><div class="sum">${sc.length?Object.keys(byCol).sort().map(c=>`<div class="crow"><span><i class="dot" style="background:${COLOURS[c]||"var(--rule)"}"></i>${c==="none"?"No colour":c}</span><b>${byCol[c]}</b></div>`).join("")+'<div class="crow tot"><span>Total</span><b>'+shownStems+"</b></div>":""}<div class="sub" style="margin-top:6px"><b>${shown.length}</b> flower${shown.length===1?"":"s"} · <b>${shownStems}</b> stems in total</div></div>`;
  $("#main").innerHTML=`<div class="row"><div><h1 class="serif">Stock</h1><div class="sub">${S.flowers.length} flowers · ${low.length} low · ${out.length} out of stock</div></div><button class="btn" id="add">Add flower</button></div>
+ <div class="srch"><input id="sq" type="search" placeholder="Search flowers (Vietnamese OK)…" value="${esc(sq)}" autocomplete="off"></div>
  <div class="fwrap"><button class="btn ghost" id="fbtn" aria-expanded="${fopen}">Filter${nf?" ("+nf+")":""} <span class="car"></span></button>${nf?'<button class="btn ghost sm" id="fclr">Clear</button>':""}
  <div class="fpop" ${fopen?"":"hidden"}><div class="caps fh">Stock level</div>
  <label class="check"><input type="checkbox" data-sf="low" ${sf.low?"checked":""}>Low (${low.length})</label><label class="check"><input type="checkbox" data-sf="out" ${sf.out?"checked":""}>Out of stock (${out.length})</label>
  <div class="caps fh">Colour</div>${cols.map(c=>`<label class="check"><input type="checkbox" data-sc="${c}" ${sc.includes(c)?"checked":""}><i class="dot" style="background:${COLOURS[c]||"var(--rule)"};margin:0"></i>${c==="none"?"No colour":c}</label>`).join("")}</div></div>
- <div class="grid">${shown.length?shown.map(f=>`<div class="card ${isLow(f)||isOut(f)?"low":""}" data-id="${f.id}"><div class="ph">${f.photo?`<img src="${f.photo}" alt="">`:"no photo"}</div><h3 class="serif">${esc(f.name)}</h3>
- <div class="sub">${f.colour?`<i class="dot" style="background:${COLOURS[f.colour]}"></i>${f.colour}`:"No colour yet"}</div>
- <div class="srow"><span class="big">${f.stems}</span>${isOut(f)?'<span class="badge">Out</span>':isLow(f)?'<span class="badge">Low</span>':""}<button class="btn sm" data-e="1">Edit</button></div></div>`).join(""):'<div class="sub" style="padding:30px 0">No flowers match.</div>'}</div><div class="sum">${sc.length?Object.keys(byCol).sort().map(c=>`<div class="crow"><span><i class="dot" style="background:${COLOURS[c]||"var(--rule)"}"></i>${c==="none"?"No colour":c}</span><b>${byCol[c]}</b></div>`).join("")+'<div class="crow tot"><span>Total</span><b>'+shownStems+"</b></div>":""}<div class="sub" style="margin-top:6px"><b>${shown.length}</b> flower${shown.length===1?"":"s"} · <b>${shownStems}</b> stems in total</div></div>${sample()}`;
+ <div id="sbody">${body()}</div>${sample()}`;
  document.querySelectorAll("[data-sc]").forEach(b=>b.onchange=()=>{const k=b.dataset.sc;sc=b.checked?[...sc,k]:sc.filter(x=>x!==k);rStock()});
  $("#fbtn").onclick=e=>{e.stopPropagation();fopen=!fopen;$(".fpop").hidden=!fopen;$("#fbtn").setAttribute("aria-expanded",fopen)};
  const fc=$("#fclr");if(fc)fc.onclick=()=>{sf={low:false,out:false};sc=[];rStock()};
  $(".fpop").onclick=e=>e.stopPropagation();
  document.querySelectorAll("[data-sf]").forEach(b=>b.onchange=()=>{sf[b.dataset.sf]=b.checked;rStock()});
  $("#add").onclick=()=>editFlower();
- document.querySelectorAll(".card").forEach(c=>{const f=fl(c.dataset.id);
-  c.querySelector("[data-e]").onclick=()=>editFlower(f)});
+ const wire=()=>document.querySelectorAll("#sbody .card").forEach(c=>{const f=fl(c.dataset.id);
+  c.querySelector("[data-e]").onclick=()=>editFlower(f)});wire();
+ $("#sq").oninput=e=>{sq=e.target.value;calc();$("#sbody").innerHTML=body();wire()};
 }
 function editFlower(f){
  const n=!f;f=f||{id:uid(),name:"",stems:0,low:10,photo:"",colour:""};let ph=f.photo,og=f.orig||"",cur=f.stems;
