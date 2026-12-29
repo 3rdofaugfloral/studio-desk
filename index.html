@@ -104,6 +104,7 @@ input[type=date]::-webkit-calendar-picker-indicator{background:var(--lilac);bord
 .rec{grid-template-columns:minmax(0,1fr) 72px 40px 40px}.recc{margin-bottom:10px}.rec2{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px;gap:8px;align-items:center}.rec2>button:last-child{height:44px;border:1px solid var(--navy);border-radius:50%;background:none;cursor:pointer}.rt{width:36px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:var(--rule)}.rt img{width:100%;height:100%;object-fit:cover}
 .bar{height:10px;background:var(--navy);border-radius:2px;min-width:2px}.rank{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
 .rank img{width:44px;height:55px;object-fit:cover;border-radius:2px;display:block}.rank .n{font-family:"Newsreader",serif;font-size:24px;color:var(--soft)}
+.pgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:12px}.pc{border:1px solid var(--rule);background:#fff;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}.pph{aspect-ratio:1;background:var(--rule);border-radius:3px;overflow:hidden;display:grid;place-items:center;font-size:10px;color:var(--soft)}.pph img{width:100%;height:100%;object-fit:cover}.pc b{font-size:16px;font-weight:400;line-height:1.1;overflow-wrap:anywhere}.pc small{font-size:11px;color:var(--soft)}.pc input{min-height:34px;padding:3px 8px;width:100%}.pc .xb{font-size:12px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;min-height:28px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .mcard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px;border:1px solid var(--rule);background:#fff;border-radius:6px;cursor:pointer;color:var(--navy);font:inherit}
 .mcard .caps{font-size:10px;color:var(--soft)}.mcard b{font-size:27px;font-weight:400;line-height:1.05}.mcard .mrev{font-size:21px;font-weight:500;margin-top:8px}
@@ -183,7 +184,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const fl=id=>S.flowers.find(f=>f.id===id);
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 let tab="orders",filter="all";
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;poPage=false;render()});
 function shrink(file,cb,m0){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const m=m0||480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.7))};i.src=r.result};r.readAsDataURL(file)}
 document.addEventListener("click",()=>{const p=$(".fpop");if(!p)return;if(tab==="stock"&&fopen){fopen=false;p.hidden=true}if(tab==="bouquets"&&bf.open){bf.open=false;p.hidden=true}});
 let pasteHook=null;
@@ -213,7 +214,9 @@ const nfc=s=>String(s||"").normalize("NFC").toLowerCase();
 const matchQ=f=>{const q=sq.trim();if(!q)return true;const hay=f.name+" "+(f.colour||"");
  const accented=nfc(q)!==fold(nfc(q))&&fold(nfc(q))!==nfc(q);  // she typed accents: be exact about them
  return fold(q).split(/\s+/).every(w=>fold(hay).includes(w))&&(!accented||nfc(q).split(/\s+/).every(w=>nfc(hay).includes(w)))};
+let poPage=false;
 function rStock(){
+ if(poPage)return rPO();
  const low=S.flowers.filter(isLow),out=S.flowers.filter(isOut);
  const lvl=f=>(!sf.low&&!sf.out)||(sf.low&&isLow(f))||(sf.out&&isOut(f));
  let shown,shownStems,byCol;const calc=()=>{shown=S.flowers.filter(f=>lvl(f)&&(!sc.length||sc.includes(f.colour||"none"))&&matchQ(f));if(ssort){const c=(a,b)=>String(a).localeCompare(String(b),"vi",{numeric:true,sensitivity:"base"});shown=[...shown].sort(ssort==="az"?(a,b)=>c(a.name,b.name):ssort==="za"?(a,b)=>c(b.name,a.name):ssort==="lo"?(a,b)=>a.stems-b.stems||c(a.name,b.name):(a,b)=>b.stems-a.stems||c(a.name,b.name))}shownStems=shown.reduce((a,f)=>a+f.stems,0);byCol={};shown.forEach(f=>{const k=f.colour||"none";byCol[k]=(byCol[k]||0)+f.stems})};calc();
@@ -259,24 +262,26 @@ function askOrder(f){
  $("#ono",p).onclick=close;
  const go=()=>{const v=Math.floor(+q.value);if(!(v>0))return toast("Type how many stems first");const dr=curDraft(true);const x=dr.items.find(r=>r.fid===f.id);if(x)x.qty+=v;else dr.items.push({fid:f.id,qty:v});save();close();render();toast(v+" x "+f.name+" added to your order draft.")};
  $("#ook",p).onclick=go;q.onkeydown=e=>{if(e.key==="Enter")go()}}
-function openPOs(){
+function openPOs(){poPage=true;render();window.scrollTo(0,0)}
+function rPO(){
  const d=curDraft(),way=POS().filter(o=>o.status==="sent"),got=POS().filter(o=>o.status==="received").sort((a,b)=>(b.recAt||"").localeCompare(a.recAt||"")).slice(0,5);
  const th=x=>x&&x.photo?`<img src="${x.photo}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:4px">`:'<span class="nophoto" style="width:44px;height:44px">no photo</span>';
  const list=o=>o.items.map(r=>{const x=fl(r.fid);return`<span style="white-space:nowrap">${esc(x?x.name:"?")} x ${r.qty}</span>`}).join(" · ");
- const big=(x,body)=>`<div class="card"><div class="ph">${x&&x.photo?`<img src="${x.photo}" alt="">`:"no photo"}</div><h3 class="serif">${esc(x?x.name:"(removed)")}</h3><div class="sub">${x&&x.colour?`<i class="dot" style="background:${COLOURS[x.colour]}"></i>${x.colour} · `:""}${x?x.stems:0} in stock</div>${body}</div>`;
- const p=open(`<h2 style="margin-top:0">Stock orders</h2>
+ const big=(x,body)=>`<div class="pc"><div class="pph">${x&&x.photo?`<img src="${x.photo}" alt="" loading="lazy">`:"no photo"}</div><b class="serif">${esc(x?x.name:"(removed)")}</b><small>${x?x.stems:0} in stock</small>${body}</div>`;
+ const p=$("#main");p.innerHTML=(`<div class="row"><div><h1 class="serif">Stock orders</h1><div class="sub">Order more stems, then add them to stock when they arrive</div></div><button class="btn ghost" id="pback" type="button">Back to stock</button></div>
  <div class="caps fh">Order draft</div>
- ${d&&d.items.length?`<div class="grid" id="dr">${d.items.map((r,i)=>big(fl(r.fid),`<label style="margin:2px 0 0">To order</label><input type="number" min="1" inputmode="numeric" data-q="${i}" value="${r.qty}" style="width:100%"><button class="btn ghost sm" data-x="${i}" type="button" style="width:100%;margin-top:4px">Remove</button>`)).join("")}</div>
+ ${d&&d.items.length?`<div class="pgr" id="dr">${d.items.map((r,i)=>big(fl(r.fid),`<input type="number" min="1" inputmode="numeric" data-q="${i}" value="${r.qty}" aria-label="how many to order"><button class="xb" data-x="${i}" type="button">Remove</button>`)).join("")}</div>
  <div class="actions"><button class="btn" id="osub">Submit order (it is on the way)</button></div>`:'<div class="sub" style="margin-bottom:6px">Empty. On the Stock page tap <b>Order more</b> on a flower to add it here.</div>'}
  <div class="caps fh" style="margin-top:16px">On the way</div>
- ${way.length?way.map(o=>`<div class="icard" style="margin-bottom:8px"><div class="sub">Ordered ${esc((o.sentAt||o.created||"").slice(0,10))}</div><div class="grid" style="margin:8px 0">${o.items.map(r=>big(fl(r.fid),`<div class="srow"><span class="big">${r.qty}</span><span class="sub">ordered</span></div>`)).join("")}</div><div class="actions"><button class="btn sm" data-arr="${o.id}">Arrived: add to stock</button><button class="btn ghost sm" data-can="${o.id}">Cancel order</button></div></div>`).join(""):'<div class="sub">Nothing on the way.</div>'}
+ ${way.length?way.map(o=>`<div class="icard" style="margin-bottom:8px"><div class="sub">Ordered ${esc((o.sentAt||o.created||"").slice(0,10))}</div><div class="pgr" style="margin:8px 0">${o.items.map(r=>big(fl(r.fid),`<div class="sub" style="font-size:13px"><b style="font-size:18px">${r.qty}</b> ordered</div>`)).join("")}</div><div class="actions"><button class="btn sm" data-arr="${o.id}">Arrived: add to stock</button><button class="btn ghost sm" data-can="${o.id}">Cancel order</button></div></div>`).join(""):'<div class="sub">Nothing on the way.</div>'}
  ${got.length?`<div class="caps fh" style="margin-top:16px">Arrived recently</div>${got.map(o=>`<div class="sub" style="margin-bottom:6px">${esc((o.recAt||"").slice(0,10))}: ${list(o)}</div>`).join("")}`:""}`);
+ $("#pback",p).onclick=()=>{poPage=false;render()};
  p.querySelectorAll("[data-q]").forEach(e=>e.onchange=()=>{d.items[+e.dataset.q].qty=Math.max(1,Math.floor(+e.value)||1);save()});
- p.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{d.items.splice(+b.dataset.x,1);save();openPOs();render()});
+ p.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{d.items.splice(+b.dataset.x,1);save();rPO()});
  const two=(b,txt,fn)=>{let a=0;const o=b.textContent,bg=b.style.background;b.onclick=()=>{if(!a){a=1;b.textContent=txt;b.style.background="var(--lilac)";setTimeout(()=>{a=0;b.textContent=o;b.style.background=bg},4000);return}fn()}};
- const sub=$("#osub",p);if(sub)two(sub,"Tap again to submit",()=>{d.status="sent";d.sentAt=new Date().toISOString();save();render();openPOs();toast("Order submitted. It is now on the way.")});
- p.querySelectorAll("[data-arr]").forEach(b=>two(b,"Tap again: add to stock",()=>{const o=POS().find(x=>x.id===b.dataset.arr);let c=0;o.items.forEach(r=>{const x=fl(r.fid);if(x){x.stems+=r.qty;c+=r.qty}});o.status="received";o.recAt=new Date().toISOString();save();render();openPOs();toast(c+" stems added to stock.")}));
- p.querySelectorAll("[data-can]").forEach(b=>two(b,"Tap again to cancel",()=>{S.pos=POS().filter(x=>x.id!==b.dataset.can);save();render();openPOs()}))}
+ const sub=$("#osub",p);if(sub)two(sub,"Tap again to submit",()=>{d.status="sent";d.sentAt=new Date().toISOString();save();rPO();toast("Order submitted. It is now on the way.")});
+ p.querySelectorAll("[data-arr]").forEach(b=>two(b,"Tap again: add to stock",()=>{const o=POS().find(x=>x.id===b.dataset.arr);let c=0;o.items.forEach(r=>{const x=fl(r.fid);if(x){x.stems+=r.qty;c+=r.qty}});o.status="received";o.recAt=new Date().toISOString();save();rPO();toast(c+" stems added to stock.")}));
+ p.querySelectorAll("[data-can]").forEach(b=>two(b,"Tap again to cancel",()=>{S.pos=POS().filter(x=>x.id!==b.dataset.can);save();rPO()}))}
 function editFlower(f){
  const n=!f;f=f||{id:uid(),name:"",stems:0,low:10,photo:"",colour:""};let ph=f.photo,og=f.orig||"",cur=f.stems;
  const p=open(`<h2 class="serif">${n?"New flower":"Edit flower"}</h2>
@@ -701,7 +706,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-i</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-j</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
