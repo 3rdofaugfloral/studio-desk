@@ -201,7 +201,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  clearSample(b.id==="clrstock"?"stock":"orders")});
 /* STOCK */
 const isOut=f=>f.stems<=0,isLow=f=>f.stems>0&&f.stems<=f.low;
-let sf={low:false,out:false},sc=[],fopen=false,sq="";
+let sf={low:false,out:false},sc=[],fopen=false,sq="",ssort="";
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"d").toLowerCase();
 const nfc=s=>String(s||"").normalize("NFC").toLowerCase();
 const matchQ=f=>{const q=sq.trim();if(!q)return true;const hay=f.name+" "+(f.colour||"");
@@ -210,7 +210,7 @@ const matchQ=f=>{const q=sq.trim();if(!q)return true;const hay=f.name+" "+(f.col
 function rStock(){
  const low=S.flowers.filter(isLow),out=S.flowers.filter(isOut);
  const lvl=f=>(!sf.low&&!sf.out)||(sf.low&&isLow(f))||(sf.out&&isOut(f));
- let shown,shownStems,byCol;const calc=()=>{shown=S.flowers.filter(f=>lvl(f)&&(!sc.length||sc.includes(f.colour||"none"))&&matchQ(f));shownStems=shown.reduce((a,f)=>a+f.stems,0);byCol={};shown.forEach(f=>{const k=f.colour||"none";byCol[k]=(byCol[k]||0)+f.stems})};calc();
+ let shown,shownStems,byCol;const calc=()=>{shown=S.flowers.filter(f=>lvl(f)&&(!sc.length||sc.includes(f.colour||"none"))&&matchQ(f));if(ssort){const c=(a,b)=>String(a).localeCompare(String(b),"vi",{numeric:true,sensitivity:"base"});shown=[...shown].sort(ssort==="az"?(a,b)=>c(a.name,b.name):ssort==="za"?(a,b)=>c(b.name,a.name):ssort==="lo"?(a,b)=>a.stems-b.stems||c(a.name,b.name):(a,b)=>b.stems-a.stems||c(a.name,b.name))}shownStems=shown.reduce((a,f)=>a+f.stems,0);byCol={};shown.forEach(f=>{const k=f.colour||"none";byCol[k]=(byCol[k]||0)+f.stems})};calc();
  const tot={};S.flowers.forEach(f=>{const k=f.colour||"none";tot[k]=(tot[k]||0)+f.stems});
  const cols=Object.keys(tot).sort((a,b)=>a==="none"?1:b==="none"?-1:a.localeCompare(b));
  const nf=(sf.low?1:0)+(sf.out?1:0)+sc.length;
@@ -218,7 +218,7 @@ function rStock(){
  <div class="sub">${f.colour?`<i class="dot" style="background:${COLOURS[f.colour]}"></i>${f.colour}`:"No colour yet"}</div>
  <div class="srow"><span class="big">${f.stems}</span>${isOut(f)?'<span class="badge">Out</span>':isLow(f)?'<span class="badge">Low</span>':""}<button class="btn sm" data-e="1">Edit</button></div></div>`).join(""):'<div class="sub" style="padding:30px 0">No flowers match.</div>'}</div><div class="sum">${sc.length?Object.keys(byCol).sort().map(c=>`<div class="crow"><span><i class="dot" style="background:${COLOURS[c]||"var(--rule)"}"></i>${c==="none"?"No colour":c}</span><b>${byCol[c]}</b></div>`).join("")+'<div class="crow tot"><span>Total</span><b>'+shownStems+"</b></div>":""}<div class="sub" style="margin-top:6px"><b>${shown.length}</b> flower${shown.length===1?"":"s"} · <b>${shownStems}</b> stems in total</div></div>`;
  $("#main").innerHTML=`<div class="row"><div><h1 class="serif">Stock</h1><div class="sub">${S.flowers.length} flowers · ${low.length} low · ${out.length} out of stock</div></div><button class="btn" id="add">Add flower</button></div>
- <div class="srch"><input id="sq" type="search" placeholder="Search flowers (Vietnamese OK)…" value="${esc(sq)}" autocomplete="off"></div>
+ <div class="srch" style="display:flex;gap:8px;flex-wrap:wrap"><input id="sq" type="search" placeholder="Search flowers (Vietnamese OK)…" value="${esc(sq)}" autocomplete="off" style="flex:1 1 200px"><select id="ssort" aria-label="Sort" style="flex:0 1 190px"><option value="">Sort: as added</option><option value="az" ${ssort==="az"?"selected":""}>A to Z</option><option value="za" ${ssort==="za"?"selected":""}>Z to A</option><option value="lo" ${ssort==="lo"?"selected":""}>Fewest stems first</option><option value="hi" ${ssort==="hi"?"selected":""}>Most stems first</option></select></div>
  <div class="fwrap"><button class="btn ghost" id="fbtn" aria-expanded="${fopen}">Filter${nf?" ("+nf+")":""} <span class="car"></span></button>${nf?'<button class="btn ghost sm" id="fclr">Clear</button>':""}
  <div class="fpop" ${fopen?"":"hidden"}><div class="caps fh">Stock level</div>
  <label class="check"><input type="checkbox" data-sf="low" ${sf.low?"checked":""}>Low (${low.length})</label><label class="check"><input type="checkbox" data-sf="out" ${sf.out?"checked":""}>Out of stock (${out.length})</label>
@@ -233,6 +233,7 @@ function rStock(){
  const wire=()=>document.querySelectorAll("#sbody .card").forEach(c=>{const f=fl(c.dataset.id);
   c.querySelector("[data-e]").onclick=()=>editFlower(f)});wire();
  $("#sq").oninput=e=>{sq=e.target.value;calc();$("#sbody").innerHTML=body();wire()};
+ $("#ssort").onchange=e=>{ssort=e.target.value;calc();$("#sbody").innerHTML=body();wire()};
 }
 function editFlower(f){
  const n=!f;f=f||{id:uid(),name:"",stems:0,low:10,photo:"",colour:""};let ph=f.photo,og=f.orig||"",cur=f.stems;
@@ -658,7 +659,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-d</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-e</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
