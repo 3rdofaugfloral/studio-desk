@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>3rd of Aug Studio Desk</title>
-<link rel="icon" type="image/png" href="favicon.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="favicon.png?v=3"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="claude:search" content="A small private stock and orders tool for a flower studio. Track single-stem flower counts, bouquet recipes and customer orders; saving an order subtracts its stems from stock. Navy and cream catalogue look with serif headings, three tabs: Orders, Stock, Bouquets. Also called inventory tracker or order book.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Lexend+Exa:wght@400;500&family=Inter:wght@400;500;600&subset=vietnamese,latin,latin-ext&display=swap" rel="stylesheet">
@@ -658,7 +658,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-c</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-d</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
