@@ -217,7 +217,7 @@ function rStock(){
  const body=()=>`<div class="grid">${shown.length?shown.map(f=>`<div class="card ${isLow(f)||isOut(f)?"low":""}" data-id="${f.id}"><div class="ph">${f.photo?`<img src="${f.photo}" alt="">`:"no photo"}</div><h3 class="serif">${esc(f.name)}</h3>
  <div class="sub">${f.colour?`<i class="dot" style="background:${COLOURS[f.colour]}"></i>${f.colour}`:"No colour yet"}</div>
  <div class="srow"><span class="big">${f.stems}</span>${isOut(f)?'<span class="badge">Out</span>':isLow(f)?'<span class="badge">Low</span>':""}<button class="btn sm" data-e="1">Edit</button></div></div>`).join(""):'<div class="sub" style="padding:30px 0">No flowers match.</div>'}</div><div class="sum">${sc.length?Object.keys(byCol).sort().map(c=>`<div class="crow"><span><i class="dot" style="background:${COLOURS[c]||"var(--rule)"}"></i>${c==="none"?"No colour":c}</span><b>${byCol[c]}</b></div>`).join("")+'<div class="crow tot"><span>Total</span><b>'+shownStems+"</b></div>":""}<div class="sub" style="margin-top:6px"><b>${shown.length}</b> flower${shown.length===1?"":"s"} · <b>${shownStems}</b> stems in total</div></div>`;
- $("#main").innerHTML=`<div class="row"><div><h1 class="serif">Stock</h1><div class="sub">${S.flowers.length} flowers · ${low.length} low · ${out.length} out of stock</div></div><button class="btn" id="add">Add flower</button></div>
+ $("#main").innerHTML=`<div class="row"><div><h1 class="serif">Stock</h1><div class="sub">${S.flowers.length} flowers · ${low.length} low · ${out.length} out of stock</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="spo">Supplier orders</button><button class="btn" id="add">Add flower</button></div></div>
  <div class="srch" style="display:flex;gap:8px;flex-wrap:wrap"><input id="sq" type="search" placeholder="Search flowers (Vietnamese OK)…" value="${esc(sq)}" autocomplete="off" style="flex:1 1 200px"><select id="ssort" aria-label="Sort" style="flex:0 1 190px"><option value="">Sort: as added</option><option value="az" ${ssort==="az"?"selected":""}>A to Z</option><option value="za" ${ssort==="za"?"selected":""}>Z to A</option><option value="lo" ${ssort==="lo"?"selected":""}>Fewest stems first</option><option value="hi" ${ssort==="hi"?"selected":""}>Most stems first</option></select></div>
  <div class="fwrap"><button class="btn ghost" id="fbtn" aria-expanded="${fopen}">Filter${nf?" ("+nf+")":""} <span class="car"></span></button>${nf?'<button class="btn ghost sm" id="fclr">Clear</button>':""}
  <div class="fpop" ${fopen?"":"hidden"}><div class="caps fh">Stock level</div>
@@ -229,11 +229,55 @@ function rStock(){
  const fc=$("#fclr");if(fc)fc.onclick=()=>{sf={low:false,out:false};sc=[];rStock()};
  $(".fpop").onclick=e=>e.stopPropagation();
  document.querySelectorAll("[data-sf]").forEach(b=>b.onchange=()=>{sf[b.dataset.sf]=b.checked;rStock()});
- $("#add").onclick=()=>editFlower();
+ $("#add").onclick=()=>editFlower();$("#spo").onclick=openPOs;
  const wire=()=>document.querySelectorAll("#sbody .card").forEach(c=>{const f=fl(c.dataset.id);
   c.querySelector("[data-e]").onclick=()=>editFlower(f)});wire();
  $("#sq").oninput=e=>{sq=e.target.value;calc();$("#sbody").innerHTML=body();wire()};
  $("#ssort").onchange=e=>{ssort=e.target.value;calc();$("#sbody").innerHTML=body();wire()};
+}
+/* SUPPLIER ORDERS */
+const POS=()=>S.pos||(S.pos=[]);
+const poLabel=s=>s==="received"?"Received":s==="sent"?"Sent":"Draft";
+function openPOs(){
+ const l=[...POS()].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
+ const p=open(`<h2 style="margin-top:0">Supplier orders</h2><p class="sub">Make a draft to send to your supplier. When the delivery arrives, open the order and tap "Received" to add it to your stock.</p><button class="btn" id="npo">New supplier order</button><div style="margin-top:14px">${l.length?l.map(o=>`<button class="pick" data-po="${o.id}" type="button" style="width:100%;margin-bottom:6px"><span class="pn"><b class="serif">${esc(o.supplier||"Supplier order")}</b><small>${esc(o.created||"")} · ${o.items.length} flower${o.items.length===1?"":"s"} · ${poLabel(o.status)}</small></span></button>`).join(""):'<div class="sub">No supplier orders yet.</div>'}</div>`);
+ $("#npo",p).onclick=()=>editPO();
+ p.querySelectorAll("[data-po]").forEach(b=>b.onclick=()=>editPO(POS().find(x=>x.id===b.dataset.po)));
+}
+function poText(w){
+ const lines=w.items.map((r,i)=>{const f=fl(r.fid);return`${i+1}. ${f?f.name:"?"}${f&&f.colour?" ("+f.colour+")":""} x ${r.qty}`});
+ return`Hi${w.supplier?" "+w.supplier:""},\n\nI would like to place an order:\n\n${lines.join("\n")||"(no flowers added yet)"}\n${w.note?"\nNotes: "+w.note+"\n":""}\nCould you please confirm availability, the total price and the delivery time?\n\nThank you,\n3rd of Aug Floral`}
+function editPO(o){
+ const n=!o,today=new Date().toISOString().slice(0,10);
+ const w=JSON.parse(JSON.stringify(o||{id:uid(),supplier:"",note:"",items:[],status:"draft",created:today,text:"",textEdited:false}));
+ const done=w.status==="received";
+ const p=open(`<h2 style="margin-top:0">${n?"New supplier order":"Supplier order"}</h2>
+ <label>Supplier</label><input id="posup" value="${esc(w.supplier)}" placeholder="Supplier name" ${done?"disabled":""}>
+ <label style="margin-top:8px">Flowers to order</label>${done?`<div class="sub">${w.items.map(r=>{const f=fl(r.fid);return esc(f?f.name:"?")+" x "+r.qty}).join(" · ")}</div>`:'<div id="poit"></div><button class="btn ghost sm" id="polow" type="button" style="margin-top:6px">Add low and out-of-stock flowers</button>'}
+ <label style="margin-top:10px">Note to supplier (optional)</label><input id="ponote" value="${esc(w.note)}" ${done?"disabled":""}>
+ <label style="margin-top:10px">Message to send</label><textarea id="potx" rows="10" style="width:100%"></textarea>
+ <div class="actions" style="margin-top:6px"><button class="btn ghost sm" id="pocp" type="button">Copy message</button>${done?"":'<button class="btn ghost sm" id="porb" type="button">Rebuild message</button>'}</div>
+ ${done?`<div class="note" style="margin-top:10px">Received ${esc((w.recAt||"").slice(0,10))}. These flowers were added to stock.</div>`:""}
+ <div class="actions" style="margin-top:12px;flex-wrap:wrap">${done?"":'<button class="btn" id="posave">Save draft</button><button class="btn ghost" id="posent">Mark as sent</button><button class="btn ghost" id="porec">Received: add to stock</button>'}<button class="btn ghost" id="poback">Back</button>${n||done?"":'<button class="btn ghost" id="podel">Delete</button>'}</div>`);
+ const tx=$("#potx",p);tx.value=w.textEdited&&w.text?w.text:poText(w);
+ const upd=()=>{if(!w.textEdited)tx.value=poText(w)};
+ tx.oninput=()=>{w.textEdited=true;w.text=tx.value};
+ $("#poback",p).onclick=openPOs;
+ $("#pocp",p).onclick=async()=>{try{await navigator.clipboard.writeText(tx.value);toast("Message copied")}catch(e){tx.select();document.execCommand("copy");toast("Message copied")}};
+ if(done)return;
+ $("#posup",p).oninput=e=>{w.supplier=e.target.value;upd()};
+ $("#ponote",p).oninput=e=>{w.note=e.target.value;upd()};
+ $("#porb",p).onclick=()=>{w.textEdited=false;upd();toast("Message rebuilt")};
+ const box=$("#poit",p);wireRec(box,w.items,upd);
+ $("#polow",p).onclick=()=>{let c=0;S.flowers.filter(f=>isLow(f)||isOut(f)).forEach(f=>{if(!w.items.some(r=>r.fid===f.id)){w.items.push({fid:f.id,qty:Math.max(1,(f.low||10)*2-f.stems)});c++}});wireRec(box,w.items,upd);upd();toast(c?c+" flowers added. The numbers are only suggestions, please change them.":"Nothing low right now, or they are already listed.")};
+ const commit=()=>{if(!w.items.length){toast("Add at least one flower");return false}w.supplier=$("#posup",p).value.trim();w.note=$("#ponote",p).value.trim();w.text=tx.value;const ex=POS().find(x=>x.id===w.id);if(ex)Object.assign(ex,w);else POS().push(w);save();return true};
+ $("#posave",p).onclick=()=>{if(commit()){toast("Draft saved");openPOs()}};
+ $("#posent",p).onclick=()=>{w.status="sent";w.sentAt=new Date().toISOString();if(commit()){toast("Marked as sent");openPOs()}else w.status="draft"};
+ const rec=$("#porec",p);let armed=0;
+ rec.onclick=()=>{if(!armed){armed=1;rec.textContent="Tap again: add these to stock";rec.style.background="var(--lilac)";setTimeout(()=>{armed=0;rec.textContent="Received: add to stock";rec.style.background=""},5000);return}
+  w.status="received";w.recAt=new Date().toISOString();if(!commit()){w.status="draft";return}
+  let c=0;w.items.forEach(r=>{const f=fl(r.fid);if(f){f.stems+=r.qty;c+=r.qty}});save();close();render();toast(c+" stems added to stock.")};
+ const d=$("#podel",p);if(d){let a=0;d.onclick=()=>{if(!a){a=1;d.textContent="Tap again to delete";d.style.background="var(--lilac)";setTimeout(()=>{a=0;d.textContent="Delete";d.style.background=""},4000);return}S.pos=POS().filter(x=>x.id!==w.id);save();openPOs()}}
 }
 function editFlower(f){
  const n=!f;f=f||{id:uid(),name:"",stems:0,low:10,photo:"",colour:""};let ph=f.photo,og=f.orig||"",cur=f.stems;
@@ -659,7 +703,7 @@ function exportBackup(){
 function importBackup(file){
  const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-e</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 29-Dec-f</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
  $("#bfile",p).onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
