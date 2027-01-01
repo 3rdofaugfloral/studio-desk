@@ -132,7 +132,7 @@ const OCCS=["Birthday","Anniversary & Valentine's","Graduation"];
 const mkBq=x=>({id:uid(),name:x.name,size:x.size,price:x.price,photo:x.photo,f:x.f,colours:x.colours,occasions:x.occasions,recipe:[]});
 const sizeFor=p=>p<=30?"Mini":p<=90?"S":p<=120?"M":p<=160?"L":p<=180?"XL":"XXL";
 const SIZES=["Mini","S","M","L","XL","XXL"];
-const KEY="studio-desk-draft-v1";
+const KEY="studio-desk-next-v1";
 const uid=()=>Math.random().toString(36).slice(2,9);
 function seed(){
  const f=(n,s,l,c)=>({id:uid(),name:n,stems:s,low:l,photo:"",colour:c});
@@ -426,14 +426,17 @@ function rBq(){
  document.querySelectorAll("[data-bc]").forEach(x=>x.onchange=()=>{bf.col=x.checked?[...bf.col,x.dataset.bc]:bf.col.filter(y=>y!==x.dataset.bc);rBq()});
 }
 const thumb=f=>f&&f.photo?`<img src="${f.photo}" alt="">`:`<i class="dot" style="background:${COLOURS[f?.colour]||"var(--rule)"};margin:0"></i>`;
+let recCols=new Set();
+function recFilter(tb){const q=fold(tb.querySelector("[data-rs]").value).split(/\s+/).filter(Boolean);tb.querySelectorAll(".tile").forEach(t=>{const n=fold(t.dataset.n);t.hidden=!(q.every(w=>n.includes(w))&&(!recCols.size||recCols.has(t.dataset.c)))})}
 function recEditor(recipe){const im=(x,s)=>x&&x.photo?`<img src="${x.photo}" loading="lazy" alt="" style="width:${s}px;height:${s}px;object-fit:cover">`:`<span class="nophoto" style="width:${s}px;height:${s}px">no photo</span>`;
  return recipe.map((r,i)=>{const f=fl(r.fid);return`<div class="recc"><div class="rec2"><button class="pick" data-rp="${i}" type="button">${im(f,56)}<span class="pn"><b class="serif">${esc(f?f.name:"(removed flower)")}</b><small>${f&&f.colour?f.colour+" · ":""}tap to change</small></span></button><input type="number" min="1" inputmode="numeric" data-i="${i}" data-k="qty" value="${r.qty}"><button data-x="${i}" aria-label="remove" type="button">×</button></div>
- <div class="tbox" hidden><input class="tsearch" data-rs placeholder="Type a flower name… (Vietnamese OK)" autocomplete="off"><div class="tiles">${S.flowers.map(x=>`<button class="tile ${x.id===r.fid?"on":""}" data-pf="${x.id}" data-n="${esc(x.name+" "+(x.colour||""))}" type="button">${im(x,56)}<span class="tn">${esc(x.name)}<small>${x.colour||"no colour"} · ${x.stems} in stock</small></span></button>`).join("")}</div></div></div>`}).join("")}
+ <div class="tbox" hidden><input class="tsearch" data-rs placeholder="Type a flower name… (Vietnamese OK)" autocomplete="off"><div class="chips" style="margin:8px 0 6px">${[...new Set(S.flowers.map(x=>x.colour).filter(Boolean))].sort().map(c=>`<button class="chip" type="button" data-rc="${c}" aria-pressed="${recCols.has(c)}" style="padding:5px 11px;min-height:32px;gap:6px"><i class="dot" style="background:${COLOURS[c]||"var(--rule)"};margin:0"></i>${c}</button>`).join("")}</div><div class="tiles">${S.flowers.map(x=>`<button class="tile ${x.id===r.fid?"on":""}" data-pf="${x.id}" data-n="${esc(x.name+" "+(x.colour||""))}" data-c="${esc(x.colour||"")}" type="button">${im(x,56)}<span class="tn">${esc(x.name)}<small>${x.colour||"no colour"} · ${x.stems} in stock</small></span></button>`).join("")}</div></div></div>`}).join("")}
 function wireRec(box,recipe,hook){const draw=()=>{box.innerHTML=recEditor(recipe)+'<button class="btn ghost sm" id="addr">Add flower</button>';
  box.querySelectorAll("[data-k]").forEach(e=>e.onchange=()=>{recipe[e.dataset.i][e.dataset.k]=e.dataset.k==="qty"?Math.max(1,+e.value||1):e.value;if(e.dataset.k==="fid")draw();hook&&hook()});
  box.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{recipe.splice(+b.dataset.x,1);draw();hook&&hook()});
  box.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{const t=b.closest(".recc").querySelector(".tbox");t.hidden=!t.hidden;if(!t.hidden){const s=t.querySelector("[data-rs]");try{s.focus()}catch(e){}}});
- box.querySelectorAll("[data-rs]").forEach(s=>s.oninput=()=>{const q=fold(s.value).split(/\s+/).filter(Boolean);s.closest(".tbox").querySelectorAll(".tile").forEach(t=>{const n=fold(t.dataset.n);t.hidden=!q.every(w=>n.includes(w))})});
+ box.querySelectorAll("[data-rs]").forEach(s=>s.oninput=()=>recFilter(s.closest(".tbox")));
+ box.querySelectorAll("[data-rc]").forEach(c=>c.onclick=()=>{const k=c.dataset.rc;recCols.has(k)?recCols.delete(k):recCols.add(k);box.querySelectorAll(".tbox").forEach(tb=>{tb.querySelectorAll("[data-rc]").forEach(x=>x.setAttribute("aria-pressed",recCols.has(x.dataset.rc)));recFilter(tb)})});
  box.querySelectorAll("[data-pf]").forEach(t=>t.onclick=()=>{recipe[+t.closest(".recc").querySelector("[data-rp]").dataset.rp].fid=t.dataset.pf;draw();hook&&hook()});
  $("#addr",box).onclick=()=>{if(!S.flowers.length)return toast("Add a flower in Stock first");recipe.push({fid:S.flowers[0].id,qty:1});draw();hook&&hook()}};draw()}
 function editBq(b){
@@ -622,30 +625,15 @@ async function token(){
  if(Date.now()>sess.exp){try{await authCall({refresh_token:sess.refresh},"refresh_token")}catch(e){sess=null;localStorage.removeItem(SK);throw new Error("signed out")}}
  return sess.access}
 
-let base=null,ver=0;const DBG=[];const dbg=m=>{DBG.push(new Date().toLocaleTimeString()+" "+m);if(DBG.length>25)DBG.shift()};
-function adopt(old,nw){
- Object.keys(nw).forEach(k=>{const a=nw[k];
-  if(Array.isArray(a)&&a.every(x=>x&&typeof x==="object"&&x.id!==undefined)&&Array.isArray(old[k])){
-   const m=new Map(old[k].filter(x=>x&&x.id!==undefined).map(x=>[x.id,x]));
-   old[k]=a.map(x=>{const o=m.get(x.id);if(o&&o!==x){Object.keys(o).forEach(q=>delete o[q]);Object.assign(o,x);return o}return x})}
-  else old[k]=a});
- Object.keys(old).forEach(k=>{if(!(k in nw))delete old[k]});
- return old}
-function merge3(b,l,r){
- const out={},J=JSON.stringify,keys=new Set([...Object.keys(b||{}),...Object.keys(l),...Object.keys(r)]);
- keys.forEach(k=>{
-  const bv=(b||{})[k],lv=l[k],rv=r[k];
-  const isArr=v=>Array.isArray(v)&&v.every(x=>x&&typeof x==="object"&&x.id!==undefined);
-  if(isArr(lv||[])&&isArr(rv||[])&&isArr(bv||[])&&(lv||rv)){
-   const bm=new Map((bv||[]).map(x=>[x.id,x])),rm=new Map((rv||[]).map(x=>[x.id,x])),lm=new Map((lv||[]).map(x=>[x.id,x])),res=[];
-   (lv||[]).forEach(x=>{const bi=bm.get(x.id),ri=rm.get(x.id);
-    if(!bi)res.push(x);                       // added here
-    else if(!ri)return;                       // deleted there
-    else res.push(J(x)!==J(bi)?x:ri)});       // edited here wins, else take theirs
-   (rv||[]).forEach(x=>{if(!lm.has(x.id)&&!bm.has(x.id))res.push(x)}); // added there
-   out[k]=res}
-  else out[k]=(J(lv)!==J(bv))?lv:rv});
- return out}
+let ver=0;const DBG=[];const dbg=m=>{DBG.push(new Date().toLocaleTimeString()+" "+m);if(DBG.length>40)DBG.shift()};
+const J=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,q)=>(o[q]=x[q],o),{}):x);
+const KINDS={flowers:"flower",bouquets:"bouquet",orders:"order",acc:"acc",designs:"design",pos:"po"};
+const COLL=Object.fromEntries(Object.entries(KINDS).map(([c,k])=>[k,c]));
+let base=null;try{base=JSON.parse(localStorage.getItem("sd-base"))}catch(e){}
+const saveBase=()=>{try{localStorage.setItem("sd-base",J(base))}catch(e){}};
+const metaOf=()=>{const m={};Object.keys(S).forEach(k=>{if(!KINDS[k])m[k]=S[k]});return m};
+function snapshot(){const o={meta:J(metaOf())};Object.keys(KINDS).forEach(c=>{o[c]={};(S[c]||[]).forEach(x=>{o[c][x.id]=J(x)})});return o}
+function ensureOrd(){Object.keys(KINDS).forEach(c=>{const a=S[c]||[];let mx=0;a.forEach(x=>{if(typeof x._o==="number")mx=Math.max(mx,x._o)});a.forEach(x=>{if(typeof x._o!=="number")x._o=++mx})})}
 const upCache=new Map();
 async function upPhoto(d){
  if(upCache.has(d))return upCache.get(d);
@@ -659,32 +647,95 @@ async function offload(){
  const walk=o=>{if(!o||typeof o!=="object")return;for(const k of Object.keys(o)){const v=o[k];if(typeof v==="string"&&v.startsWith("data:image/"))jobs.push([o,k,v]);else walk(v)}};
  walk(S);
  for(const [o,k,v] of jobs){const u=await upPhoto(v);if(o[k]===v)o[k]=u}return jobs.length}
-async function pull(meta){
- const t=await token();
- const r=await fetch(CFG.url+"/rest/v1/studio_state?id=eq."+ROW+"&select="+(meta?"updated_at":"data,updated_at"),{headers:hdr(t)});
- if(!r.ok)throw new Error("Could not load ("+r.status+")");
- const a=await r.json();return a[0]||null}
+
+async function fetchRows(since){
+ const t=await token();let out=[],from=since;
+ for(;;){
+  const u=CFG.url+"/rest/v1/records?select=kind,id,data,deleted,updated_at&order=updated_at.asc,kind.asc,id.asc&limit=1000"+(from?"&updated_at=gte."+encodeURIComponent(from):"");
+  const r=await fetch(u,{headers:hdr(t)});if(r.status===404)throw new Error("The new database setup has not been run yet (paste the setup text into Supabase first).");if(!r.ok)throw new Error("Could not load ("+r.status+")");
+  const a=await r.json();out=out.concat(a);if(a.length<1000)break;from=a[a.length-1].updated_at}
+ return out}
+function buildFromRows(rows){
+ const n={};Object.keys(KINDS).forEach(c=>n[c]=[]);
+ rows.forEach(r=>{if(r.deleted)return;if(r.kind==="meta"){Object.assign(n,r.data);return}const c=COLL[r.kind];if(c)n[c].push(r.data)});
+ Object.keys(KINDS).forEach(c=>n[c].sort((a,b)=>(a._o||0)-(b._o||0)));
+ return n}
+let pendingRender=false;
+function applyRows(rows){
+ let changed=false;
+ rows.forEach(r=>{
+  if(r.kind==="meta"){
+   const bm=JSON.parse(base.meta||"{}"),m=metaOf();
+   Object.keys(r.data).forEach(q=>{if(J(m[q])===J(bm[q])&&J(m[q])!==J(r.data[q])){S[q]=r.data[q];changed=true}});
+   base.meta=J({...bm,...r.data});return}
+  const c=COLL[r.kind];if(!c)return;
+  const arr=S[c]||(S[c]=[]),bmap=base[c]||(base[c]={}),idx=arr.findIndex(x=>x.id===r.id);
+  if(r.deleted){if(idx>=0){arr.splice(idx,1);changed=true}delete bmap[r.id];return}
+  const remote=r.data;
+  if(idx<0){if(bmap[r.id]!==undefined&&!bmap.__skip){ /* deleted here, not yet saved: keep it deleted */ return}
+   arr.push(remote);arr.sort((a,b)=>(a._o||0)-(b._o||0));bmap[r.id]=J(remote);changed=true;return}
+  const loc=arr[idx],b=bmap[r.id]?JSON.parse(bmap[r.id]):null,before=J(loc),merged={};
+  new Set([...Object.keys(loc),...Object.keys(remote)]).forEach(q=>{
+   if(b&&J(loc[q])!==J(b[q])){
+    if(c==="flowers"&&q==="stems"&&typeof loc.stems==="number"&&typeof b.stems==="number"&&typeof remote.stems==="number")merged.stems=remote.stems+(loc.stems-b.stems);
+    else merged[q]=loc[q]}
+   else if(remote[q]!==undefined)merged[q]=remote[q]});
+  if(J(merged)!==before){Object.keys(loc).forEach(q=>delete loc[q]);Object.assign(loc,merged);changed=true}
+  bmap[r.id]=J(remote)});
+ if(changed){_save();const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest("#main"))pendingRender=true;else render()}
+ saveBase();return changed}
+document.addEventListener("focusout",()=>{if(pendingRender){pendingRender=false;setTimeout(render,80)}});
+function diffOps(){
+ ensureOrd();const ops=[],cur=snapshot();
+ Object.keys(KINDS).forEach(c=>{const k=KINDS[c],bm=base[c]||(base[c]={});
+  (S[c]||[]).forEach(x=>{const js=cur[c][x.id],b=bm[x.id];
+   if(b===undefined)ops.push({c,id:x.id,op:{k,i:x.id,p:x}});
+   else if(b!==js){const bo=JSON.parse(b),p={},d={};
+    new Set([...Object.keys(x),...Object.keys(bo)]).forEach(q=>{if(J(x[q])!==J(bo[q])){if(c==="flowers"&&q==="stems"&&typeof x[q]==="number"&&typeof bo[q]==="number")d.stems=x[q]-bo[q];else p[q]=x[q]===undefined?null:x[q]}});
+    if(!Object.keys(p).length&&!Object.keys(d).length){bm[x.id]=js;return}const op={k,i:x.id,p};if(Object.keys(d).length)op.d=d;ops.push({c,id:x.id,op})}});
+  Object.keys(bm).forEach(id=>{if(cur[c][id]===undefined)ops.push({c,id,op:{k,i:id,del:true}})})});
+ const bmeta=JSON.parse(base.meta||"{}"),m=metaOf(),pm={};
+ new Set([...Object.keys(m),...Object.keys(bmeta)]).forEach(q=>{if(J(m[q])!==J(bmeta[q]))pm[q]=m[q]===undefined?null:m[q]});
+ if(Object.keys(pm).length)ops.push({c:"meta",id:"main",op:{k:"meta",i:"main",p:pm}});
+ return{ops,cur}}
+async function sendOps(ops,t){
+ for(let i=0;i<ops.length;i+=60){const ch=ops.slice(i,i+60);
+  const r=await fetch(CFG.url+"/rest/v1/rpc/save_batch",{method:"POST",headers:hdr(t),body:J({ops:ch})});
+  if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw new Error("Could not save online ("+r.status+") "+m)}}}
 async function push(){
  const t=await token();
-  const m0=await pull(true);
- if(m0&&remoteAt&&Date.parse(m0.updated_at)!==Date.parse(remoteAt)){const r0=await pull();dbg("other device saved: merging");S=adopt(S,merge3(base?JSON.parse(base):{},S,r0.data));_save();render()}
  const nJ=await offload();_save();if(nJ)dbg("uploaded "+nJ+" photo(s)");
- const at=new Date().toISOString(),v0=ver,snap=JSON.stringify(S);
- const r=await fetch(CFG.url+"/rest/v1/studio_state?on_conflict=id",{method:"POST",headers:{...hdr(t),Prefer:"resolution=merge-duplicates,return=minimal"},body:snap.length?JSON.stringify({id:ROW,data:JSON.parse(snap),updated_at:at}):""});
- if(!r.ok)throw new Error("Could not save online ("+r.status+")");
- const chk=await pull(true);
- if(!chk||Date.parse(chk.updated_at)!==Date.parse(at))throw new Error("The database accepted it but did not keep it (permission rules). Tell Claude.");
- dbg("saved ("+Math.round(snap.length/1024)+" KB)");remoteAt=at;base=snap;if(ver===v0)dirty=false;syncMsg="Saved online "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+ const v0=ver,{ops,cur}=diffOps();
+ if(ops.length){
+  for(let i=0;i<ops.length;i+=60){const ch=ops.slice(i,i+60);
+   await sendOps(ch.map(x=>x.op),t);
+   ch.forEach(x=>{if(x.c==="meta")base.meta=cur.meta;else if(x.op.del)delete base[x.c][x.id];else base[x.c][x.id]=cur[x.c][x.id]});saveBase()}
+  dbg("saved "+ops.length+" change(s)")}
+ if(ver===v0)dirty=false;
+ syncMsg="Saved online "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
 function queuePush(){
  if(!CFG||!sess)return;dirty=true;ver++;dbg("edit queued");syncMsg="Saving…";clearTimeout(pushT);
- pushT=setTimeout(async()=>{try{await push()}catch(e){dbg("ERROR "+e.message);syncMsg="Not saved online yet: "+e.message;pushT=setTimeout(queuePush,8000)}},1500)}
+ pushT=setTimeout(async()=>{try{await push()}catch(e){dbg("ERROR "+e.message);syncMsg="Not saved online yet: "+e.message;pushT=setTimeout(queuePush,8000)}},1200)}
 const _save=save;save=()=>{_save();queuePush()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty&&CFG&&sess){clearTimeout(pushT);push().catch(()=>{})}});
+let lastSeen=null,polling=false;
 async function poll(force){
- if(!CFG||!sess||dirty||(!force&&!$("#ov").hidden))return false;
- try{const m=await pull(true);if(m&&Date.parse(m.updated_at)!==Date.parse(remoteAt)&&!dirty){const r=await pull();if(dirty)return false;dbg("loaded newer data from online");S=adopt(S,r.data);remoteAt=r.updated_at;_save();base=JSON.stringify(S);render();syncMsg="Updated from online";return true}}catch(e){dbg("check failed: "+e.message)}
- return false}
+ if(!CFG||!sess||!base||polling)return false;polling=true;
+ try{const since=lastSeen?new Date(Date.parse(lastSeen)-15000).toISOString():null;
+  const rows=await fetchRows(since);
+  rows.forEach(r=>{if(!lastSeen||r.updated_at>lastSeen)lastSeen=r.updated_at});
+  const ch=applyRows(rows);if(ch){dbg("got changes from online");syncMsg="Updated from online"}return ch
+ }catch(e){dbg("check failed: "+e.message);if(e.message==="signed out")loginScreen("Please sign in again.");return false}finally{polling=false}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});window.addEventListener("focus",()=>poll());window.addEventListener("online",()=>poll());
+async function bulkReplace(existing){
+ await offload();ensureOrd();const t=await token();
+ const have=new Map(existing.filter(r=>!r.deleted&&r.kind!=="meta").map(r=>[r.kind+"/"+r.id,r]));
+ const ops=[];
+ Object.keys(KINDS).forEach(c=>(S[c]||[]).forEach(x=>{ops.push({k:KINDS[c],i:x.id,p:x,r:true});have.delete(KINDS[c]+"/"+x.id)}));
+ ops.push({k:"meta",i:"main",p:metaOf(),r:true});
+ have.forEach(r=>ops.push({k:r.kind,i:r.id,del:true}));
+ await sendOps(ops,t);
+ base=snapshot();saveBase();lastSeen=null;dirty=false;_save();dbg("saved everything ("+ops.length+" rows)");syncMsg="Saved online"}
 function loginScreen(msg){
  const d=document.createElement("div");d.id="login";d.className="ov";
  d.innerHTML='<div class="panel" style="max-width:380px"><h2 style="margin-top:0">Sign in</h2><p style="color:var(--soft)">Studio desk is private. Use the email and password you were given.</p><label>Email<input id="lem" type="email" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password"></label><p id="lerr" style="color:#a33;min-height:1.2em">'+(msg||"")+'</p><button class="btn" id="lgo" style="width:100%">Sign in</button></div>';
@@ -695,20 +746,26 @@ function loginScreen(msg){
  $("#lgo").onclick=go;$("#lpw").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function startSync(){
  try{
-  const r=await pull();
-  if(localStorage.getItem("sd-pushlocal")){localStorage.removeItem("sd-pushlocal");await push();toast("Your data was updated and saved online.")}
-  else if(!r){await push();toast("Online storage was empty: your data on this device was uploaded.")}
-  else if(r.data.bver!==4||(r.data.stemsv||0)<10){S=r.data;_save();localStorage.setItem("sd-pushlocal","1");location.reload();return}
-  else{remoteAt=r.updated_at;S=adopt(S,r.data);_save();base=JSON.stringify(S);render();syncMsg="Loaded from online"}
-  setInterval(()=>poll(),12000)
+  const rows=await fetchRows(null);
+  if(localStorage.getItem("sd-bulk")){localStorage.removeItem("sd-bulk");await bulkReplace(rows);toast("Your data was saved online.");render()}
+  else if(!rows.length){
+   const t=await token();const r=await fetch(CFG.url+"/rest/v1/studio_state?id=eq.main&select=data",{headers:hdr(t)});
+   const a=r.ok?await r.json():[];
+   if(a[0]&&a[0].data){localStorage.setItem(KEY,J(a[0].data));localStorage.setItem("sd-bulk","1");dbg("moving your data from the old storage");location.reload();return}
+   await bulkReplace(rows);render()}
+  else if(!base){S=buildFromRows(rows);base=snapshot();saveBase();_save();render();syncMsg="Loaded from online"}
+  else{applyRows(rows);syncMsg="Loaded from online"}
+  rows.forEach(r=>{if(!lastSeen||r.updated_at>lastSeen)lastSeen=r.updated_at});
+  if(base&&diffOps().ops.length){dbg("found unsaved changes from last time: saving");queuePush()}
+  setInterval(()=>poll(),6000)
  }catch(e){if(e.message==="signed out")loginScreen("Please sign in again.");else{syncMsg=e.message;toast(e.message)}}}
 function exportBackup(){
  const b=new Blob([JSON.stringify(S)],{type:"application/json"});const a=document.createElement("a");
  a.href=URL.createObjectURL(b);a.download="studio-desk-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function importBackup(file){
- const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-pushlocal","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
+ const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||!Array.isArray(d.flowers)||!Array.isArray(d.bouquets)||!Array.isArray(d.orders))throw 0;S=d;_save();localStorage.setItem("sd-bulk","1");location.reload()}catch(e){toast("That file is not a Studio desk backup.")}};fr.readAsText(file)}
 $("#menu").onclick=()=>{
- const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version 30-Dec-a</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bchk">Check for updates now</button>':'')+''+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
+ const p=open('<h2 style="margin-top:0">Backup & account</h2><p style="color:var(--soft)">'+esc(syncMsg)+'</p><p style="color:var(--soft);font-size:12px;margin-top:-8px">Version next-2 (per-item saving)</p><details style="font-size:12px;color:var(--soft)"><summary>Technical log</summary><pre style="white-space:pre-wrap">'+esc(DBG.join("\n")||"(empty)")+'</pre></details><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" id="bex">Download backup</button><button class="btn ghost" id="bim">Restore from backup file</button>'+(CFG&&sess?'<button class="btn ghost" id="bchk">Check for updates now</button>':'')+''+(CFG&&sess?'<button class="btn ghost" id="bout">Sign out</button>':'')+'</div><input type="file" id="bfile" accept=".json,application/json" hidden><p style="color:var(--soft);font-size:13px">Restoring replaces everything here with the file. Tap Restore twice to confirm.</p>');
  $("#bex",p).onclick=exportBackup;
  const bc=$("#bchk",p);if(bc)bc.onclick=async()=>{bc.textContent="Checking…";const got=await poll(true);if(dirty){bc.textContent="Saving your changes first. Try again in a moment."}else{bc.textContent=got?"Updated: you now have the latest":"You already have the latest"}};
  let armed=0;const bim=$("#bim",p);bim.onclick=()=>{if(!armed){armed=1;bim.textContent="Tap again to choose a file";setTimeout(()=>{armed=0;bim.textContent="Restore from backup file"},5000);return}$("#bfile",p).click()};
